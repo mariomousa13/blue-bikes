@@ -118,7 +118,11 @@ The workflow requires an internet connection for the initial download and severa
 
 ### Loading an existing analytical dataset
 
-The preparation workflow can be skipped when an existing copy of the common Parquet file is available. The file must be placed at `data/processed/bluebikes_2025_clean.parquet`. It is approximately 243 MB and is distributed separately from the Git repository; no download link is currently included in this repository.
+The preparation workflow can be skipped when an existing copy of the common Parquet file is available. The file must be placed at `data/processed/bluebikes_2025_clean.parquet`. It is approximately 243 MB and is distributed separately from the Git repository.
+
+**Dataset:** [Download bluebikes_2025_clean.parquet from Google Drive](https://drive.google.com/file/d/1OZ9FNI3_-puaEAS-Po-g12ixKt_UYW6A/view?usp=drive_link). Access is subject to the file's Google Drive sharing permissions.
+
+After download, the expected local path is `data/processed/bluebikes_2025_clean.parquet`. The file is loaded locally by Pandas; it does not need to be uploaded to GitHub.
 
 The following cell supports execution from either the repository root or the `notebooks` directory:
 
