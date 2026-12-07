@@ -1,27 +1,47 @@
 # Bluebikes 2025: Temporal, Spatial, and Membership Patterns
 
-**DATA 6150 — Data Science Foundations**
+**DATA 6150 — Data Science Foundations**  
+Wentworth Institute of Technology | Fall 2026  
+Prof. Andrew Hua
 
-This project examines Bluebikes trip records from 2025 to investigate how usage varies over time, across stations and routes, and between membership categories. The study covers the Metro Boston system rather than only the City of Boston.
+## Project overview
 
-The analysis uses Python, NumPy, Pandas, and Matplotlib in Jupyter notebooks.
+This project analyzes over 4.6 million Bluebikes trips across Metro Boston in 2025 to understand temporal, spatial, and membership usage patterns.
+
+The analysis combines exploratory data analysis, statistical summaries, visualizations, and supervised machine learning using Python, NumPy, Pandas, Matplotlib, and scikit-learn.
 
 ## Research questions
 
-1. **When:** How does Bluebikes usage vary by month, day of the week, and hour?
-2. **Where:** Which stations and directed routes account for the most trips?
-3. **Who:** How do trip characteristics differ between members and casual users?
+- **When:** How does Bluebikes usage vary by month, weekday, and hour?
+- **Where:** Which stations and directed routes account for the most trips?
+- **Who:** How do trip duration, timing, and bicycle choice differ between members and casual users?
+- **Machine Learning:** Can temporal, spatial, and trip characteristics distinguish between membership categories?
 
-Membership categories describe subscription types. The data do not identify individual riders or provide demographic information.
+## Dataset
 
-## Data sources
+The project uses the twelve monthly Bluebikes trip files for 2025.
 
-Monthly trip files are publicly available through Bluebikes:
+| Data quality check | Result |
+|---|---:|
+| Original records | 4,614,300 |
+| Exact duplicate rows | 0 |
+| Repeated trip IDs | 0 |
+| Invalid timestamps | 0 |
+| Trips starting outside 2025 | 33 |
+| Nonpositive trip durations | 51 |
+| Retained trips | 4,614,216 |
+| Variables after preparation | 20 |
+| Calendar days covered | 365 |
+
+Missing station information and long trips are retained in the common dataset. Additional filters are applied only where necessary and documented in the analysis.
+
+Calendar variables are derived from actual trip start timestamps rather than source filenames.
+
+**Official data sources:**
 
 - [Bluebikes System Data](https://bluebikes.com/system-data)
 - [Trip Data Repository](https://s3.amazonaws.com/hubway-data/index.html)
-
-The project combines the twelve monthly files for 2025, approximately 194 MB compressed. Filenames follow `YYYYMM-bluebikes-tripdata.zip`, except November: `202511-bluebikes-tripdata.csv.zip`.
+- [Data License Agreement](https://bluebikes.com/data-license-agreement)
 
 ## Repository structure
 
@@ -31,120 +51,188 @@ blue-bikes/
 ├── requirements.txt
 ├── .gitignore
 ├── notebooks/
-│   └── 00_data_preparation.ipynb
-├── data/
-│   ├── raw/
-│   └── processed/
-└── figures/
+│   ├── 00_data_preparation.ipynb
+│   └── 01_bluebikes_2025_analysis.ipynb
+└── data/
+    ├── raw/
+    └── processed/
 ```
 
-`00_data_preparation.ipynb` contains the shared data preparation workflow and its recorded outputs. Separate notebooks for temporal, spatial, and membership analyses are planned.
+- `00_data_preparation.ipynb`: Data retrieval, cleaning, validation, feature creation, and Parquet export.
+- `01_bluebikes_2025_analysis.ipynb`: Complete temporal, spatial, membership, and machine learning analysis, including visualizations and conclusions.
 
-Data files are excluded from version control. The data directories are created by the preparation notebook and may be absent from a fresh clone.
+Data files and local virtual environments are excluded from version control. The required data directories are created during preparation.
 
-## Data preparation
+## Methodology
 
-Preparation consists of the following steps:
+The project follows four main analytical steps:
 
-1. Download and load the twelve monthly ZIP files.
-2. Combine the monthly tables with Pandas while preserving source-file information.
-3. Examine missing values, duplicate rows, repeated trip IDs, and category values.
-4. Parse timestamps and calculate trip duration.
-5. Retain trips starting in 2025 with valid timestamps and positive durations.
-6. Derive calendar variables and verify daily coverage.
-7. Export the common analytical dataset in Parquet format.
+1. **Temporal analysis:** Monthly, weekly, and hourly patterns, daily averages, and rolling averages.
 
-### Quality checks and exclusions
+2. **Spatial analysis:** Station rankings, directed routes, geographic visualization, and arrival-departure balances.
 
-| Check | Result |
-| --- | ---: |
-| Original records | 4,614,300 |
-| Exact duplicate rows | 0 |
-| Repeated trip IDs | 0 |
-| Invalid timestamps | 0 |
-| Records excluded for starts outside 2025 | 33 |
-| Records excluded for nonpositive duration | 51 |
-| Retained records | 4,614,216 |
-| Days with records in 2025 | 365 |
+3. **Membership analysis:** Trip composition, duration distributions, hourly activity, weekend usage, and bicycle choice.
 
-The exported dataset contains **4,614,216 rows and 20 columns**. Records on every calendar day establish daily presence, but do not demonstrate that all system trips were captured.
+4. **Machine learning:** Classification using Logistic Regression, Random Forest, and Gradient Boosting, compared against a majority-class baseline.
 
-Missing values are concentrated in station information and destination coordinates. These records remain in the common dataset because they can support analyses that do not require those fields. Long trips are also retained. Any additional station or duration filters belong to the relevant analysis and require documentation.
+The machine learning analysis uses a reproducible sample of 200,000 trips, divided into 70% training, 15% validation, and 15% testing.
 
-Some source files include trips that started in the preceding month. Calendar summaries therefore use actual start timestamps rather than source filenames.
+Feature engineering includes log-transformed trip duration, combined weekday-hour information, same-station trips, and geographic distance.
 
-### Derived variables
+Model and classification threshold selection are performed using validation data rather than test data.
 
-| Variable | Definition |
-| --- | --- |
-| `duration_min` | Elapsed trip duration in minutes |
-| `date` | Start date normalized to midnight |
-| `month` | Month of trip start, 1–12 |
-| `hour` | Hour of trip start, 0–23 |
-| `weekday` | Day of trip start, Monday = 0 through Sunday = 6 |
-| `is_weekend` | Indicator for Saturday or Sunday |
-| `source_month` | Month indicated by the source filename; provenance rather than the analytical trip month |
+## Main findings
 
-Station IDs are stored as text. Membership categories are `member` and `casual`; bicycle types are `classic_bike` and `electric_bike`.
+| Dimension | Key finding |
+|---|---|
+| When | September had the highest average daily activity, with approximately 19,564 trips per day. |
+| Where | MIT at Mass Ave / Amherst St was the busiest departure station, with 78,210 departures. |
+| Who | Members accounted for 71.37% of trips. Median duration was 9.37 minutes for members and 14.68 minutes for casual users. |
+| Machine Learning | Gradient Boosting achieved a test ROC AUC of 0.7468. |
 
-## Reproducibility
+### Final model performance
 
-### Environment
+| Metric | Test result |
+|---|---:|
+| Accuracy | 70.64% |
+| Balanced Accuracy | 67.67% |
+| ROC AUC | 0.7468 |
+| Member Recall | 74.6% |
+| Casual Recall | 60.7% |
 
-Dependencies are listed in `requirements.txt`. Installation from the repository root:
+The selected classification threshold is 0.30.
 
-```sh
-python -m pip install -r requirements.txt
+Trip duration is the strongest predictor, followed by temporal and spatial characteristics.
+
+## Reproducing the project
+
+### 1. Prerequisites
+
+- Python 3.12.10 (tested version).
+- VS Code with the Python and Jupyter extensions, or JupyterLab.
+- Internet connection for the initial dataset download.
+- Sufficient memory and storage to process the annual dataset.
+
+The project was developed using Python 3.12.10. Exact package versions are specified in `requirements.txt` to support reproducibility.
+
+### 2. Create a virtual environment
+
+Open a terminal from the repository root.
+
+Check that the Python version is compatible before creating the virtual environment.
+
+**Windows (PowerShell):**
+
+```powershell
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m ipykernel install --user --name bluebikes-2025 --display-name "Python (Bluebikes 2025)"
 ```
 
-The notebooks can be opened in VS Code with its Python and Jupyter extensions, or through JupyterLab:
+**macOS / Linux:**
 
-```sh
-python -m jupyterlab
+```bash
+python3 --version
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python -m ipykernel install --user --name bluebikes-2025 --display-name "Python (Bluebikes 2025)"
 ```
 
-The notebook kernel must use the Python environment containing the installed dependencies. Parquet support is provided by `pyarrow`.
+The virtual environment keeps the project dependencies separate from other Python installations.
 
-### Rebuilding the analytical dataset
+The `.venv` directory is excluded from version control.
 
-Running all cells of `notebooks/00_data_preparation.ipynb` in order downloads the source files and produces:
+### 3. Select the correct notebook kernel
+
+**Using VS Code:**
+
+1. Open the repository folder in VS Code.
+2. Install the Python and Jupyter extensions if necessary.
+3. Open the Jupyter notebook.
+4. Click **Select Kernel** in the upper-right corner.
+5. Select **Python (Bluebikes 2025)** or the Python interpreter inside `.venv`.
+
+**Using JupyterLab:**
+
+On Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -m jupyterlab
+```
+
+On macOS / Linux:
+
+```bash
+./.venv/bin/python -m jupyterlab
+```
+
+Open the notebook and select **Python (Bluebikes 2025)** from the kernel menu.
+
+To verify the selected Python environment, run the following in a notebook cell:
+
+```python
+import sys
+print(sys.executable)
+```
+
+The displayed path should point to the project's `.venv` environment.
+
+### 4. Prepare the dataset
+
+Run all cells in:
+
+`notebooks/00_data_preparation.ipynb`
+
+The notebook downloads the twelve monthly ZIP files, combines the records, performs data cleaning and validation, and generates:
 
 ```text
 data/processed/bluebikes_2025_clean.parquet
 data/processed/missing_values_before_cleaning.csv
 ```
 
-The workflow requires an internet connection for the initial download and several GB of available memory. Existing ZIP files are reused. The annual dataset requires `months = range(1, 13)`; a single-month trial is insufficient for the reported annual results.
+The source files require approximately 194 MB of compressed storage. The cleaned Parquet file is approximately 243 MB.
 
-### Loading an existing analytical dataset
+The cleaned dataset should contain **4,614,216 rows and 20 columns**.
 
-The preparation workflow can be skipped when an existing copy of the common Parquet file is available. The file must be placed at `data/processed/bluebikes_2025_clean.parquet`. It is approximately 243 MB and is distributed separately from the Git repository.
+If a locally generated copy of the cleaned dataset already exists at the expected path, this step can be skipped.
 
-**Dataset:** [Download bluebikes_2025_clean.parquet from Google Drive](https://drive.google.com/file/d/1OZ9FNI3_-puaEAS-Po-g12ixKt_UYW6A/view?usp=drive_link). Access is subject to the file's Google Drive sharing permissions.
+### 5. Run the complete analysis
 
-After download, the expected local path is `data/processed/bluebikes_2025_clean.parquet`. The file is loaded locally by Pandas; it does not need to be uploaded to GitHub.
+Open:
 
-The following cell supports execution from either the repository root or the `notebooks` directory:
+`notebooks/01_bluebikes_2025_analysis.ipynb`
 
-```python
-from pathlib import Path
-import pandas as pd
+Select the correct kernel, restart it, and run all cells from top to bottom.
 
-ROOT = Path.cwd().parent if Path.cwd().name == 'notebooks' else Path.cwd()
-df = pd.read_parquet(ROOT / 'data/processed/bluebikes_2025_clean.parquet')
+The notebook reproduces the complete analysis, including:
 
-print(df.shape)  # Expected: (4614216, 20)
-display(df.head())
-```
+- Data inspection and validation.
+- Temporal usage patterns.
+- Station and route analysis.
+- Membership behavior analysis.
+- Machine learning model development and evaluation.
+- Feature importance analysis.
+- Conclusions, limitations, and future work.
 
-## Analysis plan
+Fixed random seeds are used where relevant to support reproducibility.
 
-The temporal analysis will examine seasonal, weekly, and hourly patterns. The spatial analysis will examine station activity and directed origin–destination routes. The membership analysis will compare duration, timing, and bicycle type between subscription categories.
+### Troubleshooting
 
-Pandas operations will include grouping, pivot tables, MultiIndex summaries, merges, and time-series aggregation. NumPy will support numerical summaries and filtering, while Matplotlib will support visualization. Comparisons will use appropriate denominators, such as trips per day and within-category percentages.
+| Problem | Solution |
+|---|---|
+| `ModuleNotFoundError` | Verify that the notebook uses the project environment and that all dependencies are installed. |
+| Kernel not available | Run the `ipykernel` registration command again and reopen the notebook. |
+| Dataset not found | Run the data preparation notebook and verify the Parquet file path. |
+| Insufficient memory | Close unnecessary applications and restart the notebook kernel. |
+| PowerShell activation error | Use the environment's Python executable directly, as shown above. |
 
-The three components will contribute to a common account of when and where usage occurs and how those patterns differ by membership category. Findings will describe associations rather than causal effects.
+## Limitations and responsible use
 
-## Version control
+The data represent trips rather than individual riders. Demographic information, travel purposes, and actual routes are unavailable.
 
-The repository stores notebooks, documentation, dependency specifications, and selected figures. `.gitignore` excludes the contents of `data/raw/` and `data/processed/`, notebook checkpoints, and local environment files. Large datasets are distributed separately or regenerated through the preparation notebook.
+The results describe associations rather than causal relationships.
+
+The classification model analyzes completed trips and does not predict membership before departure. Its performance indicates that riding characteristics provide useful information, although membership categories cannot be perfectly distinguished.
+
+The original and processed datasets are not included in the repository. They can be obtained or reproduced from the official Bluebikes source, subject to the Bluebikes Data License Agreement.
